@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lyftr AI Universal Scraper</title>
+  <style>
+    :root {
+      --bg: #050816;
+      --card: #0f172a;
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.12);
+      --accent-strong: rgba(99, 102, 241, 0.3);
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --danger: #f97373;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      background: radial-gradient(circle at top, #1e293b 0, #020617 55%);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1120px;
+      width: 100%;
+      margin: 32px 16px;
+      padding: 28px 28px 32px;
+      background: radial-gradient(circle at top left, #0b1120 0, #020617 40%, #020617 100%);
+      border-radius: 18px;
+      box-shadow:
+        0 22px 45px rgba(15, 23, 42, 0.9),
+        0 0 0 1px rgba(148, 163, 184, 0.16);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .title-block h1 {
+      font-size: 26px;
+      margin: 0 0 4px;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #c7d2fe;
+      border: 1px solid var(--accent-strong);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .meta {
+      text-align: right;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .meta div + div {
+      margin-top: 4px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(15, 118, 110, 0.12);
+      color: #6ee7b7;
+      border: 1px solid rgba(45, 212, 191, 0.4);
+      font-size: 11px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr);
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    @media (max-width: 900px) {
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .meta {
+        text-align: left;
+      }
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      background: linear-gradient(145deg, rgba(15,23,42,1) 0%, rgba(15,23,42,0.96) 40%, rgba(15,23,42,0.9) 100%);
+      border-radius: 14px;
+      padding: 18px 18px 16px;
+      border: 1px solid rgba(51, 65, 85, 0.9);
+      box-shadow: inset 0 1px 0 rgba(148, 163, 184, 0.25);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #9ca3af;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .chip {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(55, 65, 81, 0.8);
+    }
+
+    .field-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    input[type="url"] {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(75, 85, 99, 0.9);
+      background: radial-gradient(circle at top left, #020617 0, #020617 40%, #020617 100%);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.9);
+    }
+
+    input[type="url"]::placeholder {
+      color: #64748b;
+    }
+
+    button {
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: none;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease, opacity 0.12s ease;
+    }
+
+    button:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+
+    #scrapeBtn {
+      background: radial-gradient(circle at top left, #4f46e5 0, #6366f1 45%, #4f46e5 100%);
+      color: white;
+      box-shadow:
+        0 10px 25px rgba(99, 102, 241, 0.45),
+        0 0 0 1px rgba(129, 140, 248, 0.8);
+    }
+
+    #scrapeBtn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow:
+        0 14px 32px rgba(99, 102, 241, 0.55),
+        0 0 0 1px rgba(165, 180, 252, 0.9);
+    }
+
+    #downloadBtn {
+      background: rgba(15, 23, 42, 0.95);
+      color: #e5e7eb;
+      border: 1px solid rgba(148, 163, 184, 0.8);
+      box-shadow: 0 0 0 1px rgba(17, 24, 39, 0.9);
+    }
+
+    #downloadBtn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: rgba(209, 213, 219, 0.9);
+    }
+
+    .status {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .spinner-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      margin-right: 6px;
+      box-shadow: 0 0 0 0 rgba(129, 140, 248, 0.9);
+      animation: pulse 1s ease-out infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(129, 140, 248, 0.9); }
+      70% { transform: scale(1.15); box-shadow: 0 0 0 8px rgba(129, 140, 248, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(129, 140, 248, 0); }
+    }
+
+    .error {
+      margin-top: 8px;
+      color: var(--danger);
+      font-size: 12px;
+    }
+
+    .results-card {
+      max-height: 60vh;
+      overflow: auto;
+      border-radius: 10px;
+      background: radial-gradient(circle at top left, #020617 0, #020617 50%, #020617 100%);
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      padding: 10px 10px 6px;
+    }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .results-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .results-pill {
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(55,65,81,0.9);
+    }
+
+    .results-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .link-button {
+      background: none;
+      border-radius: 999px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      padding: 4px 8px;
+      font-size: 11px;
+      color: #cbd5f5;
+      box-shadow: none;
+    }
+
+    .link-button:hover {
+      transform: none;
+      border-color: rgba(129, 140, 248, 0.9);
+    }
+
+    .history-list {
+      margin-top: 12px;
+      border-top: 1px solid rgba(31, 41, 55, 0.9);
+      padding-top: 10px;
+      max-height: 150px;
+      overflow-y: auto;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      gap: 6px;
+    }
+
+    .history-main {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .history-status {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(55,65,81,0.9);
+    }
+
+    .history-status-success { color: #bbf7d0; border-color: rgba(34,197,94,0.8); }
+    .history-status-running { color: #bfdbfe; border-color: rgba(59,130,246,0.8); }
+    .history-status-failed { color: #fecaca; border-color: rgba(248,113,113,0.8); }
+
+    .history-retry {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(55,65,81,0.9);
+      background: transparent;
+      color: #cbd5f5;
+      cursor: pointer;
+    }
+
+    .history-retry:hover {
+      border-color: rgba(129, 140, 248, 0.9);
+    }
+
+    details {
+      margin: 4px 0;
+      border-radius: 8px;
+      border: 1px solid rgba(55, 65, 81, 0.95);
+      background: linear-gradient(135deg, rgba(15,23,42,0.9), rgba(15,23,42,0.98));
+      padding: 6px 8px 6px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-size: 13px;
+      color: #e5e7eb;
+      outline: none;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::before {
+      content: "›";
+      display: inline-block;
+      margin-right: 6px;
+      transform: rotate(0deg);
+      transition: transform 0.12s ease;
+      color: #9ca3af;
+    }
+
+    details[open] summary::before {
+      transform: rotate(90deg);
+    }
+
+    pre {
+      background: #020617;
+      color: #e5e7eb;
+      padding: 8px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 12px;
+      margin-top: 6px;
+      border: 1px solid rgba(30, 64, 175, 0.7);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="title-block">
+        <h1>
+          Lyftr AI
+          <span class="badge">Universal Scraper · MVP</span>
+        </h1>
+        <p class="subtitle">
+          Scrape static & JS-rendered sites into clean, section-aware JSON. Paste a URL, hit <strong>Scrape</strong>, then browse or download.
+        </p>
+      </div>
+      <div class="meta">
+        <div class="pill">
+          ● Live Preview
+        </div>
+        <div>Server: <code>http://localhost:8000</code></div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Request</div>
+        </div>
+        <div class="field-row">
+          <input id="urlInput" type="url" placeholder="Try https://www.wikipedia.org or https://vercel.com/docs" />
+          <button id="scrapeBtn">
+            ▶ Scrape
+          </button>
+        </div>
+        <div class="field-row" style="justify-content: space-between; margin-bottom: 4px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; font-size:11px;">
+            <button class="link-button" data-example="https://www.wikipedia.org/">Wikipedia</button>
+            <button class="link-button" data-example="https://vercel.com/docs">Vercel Docs</button>
+            <button class="link-button" data-example="https://news.ycombinator.com/news?p=2">Hacker News</button>
+          </div>
+          <button id="downloadBtn" disabled>⇩ Download JSON</button>
+        </div>
+        <div class="status" id="status"><span class="spinner-dot" style="visibility:hidden;"></span>Waiting for input.</div>
+        <div class="error" id="error"></div>
+        <div class="chip-row">
+          <div class="chip">Static HTML → JS fallback</div>
+          <div class="chip">Playwright interactions</div>
+          <div class="chip">Section-aware JSON</div>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Sections</div>
+        </div>
+        <div class="results-card">
+          <div class="results-header">
+            <div class="results-stats" id="resultsStats">
+              <span class="results-pill">0 sections</span>
+              <span class="results-pill">0 clicks · 0 scrolls</span>
+            </div>
+            <div class="results-actions">
+              <button class="link-button" id="copyJsonBtn" disabled>Copy JSON</button>
+              <button class="link-button" id="exportCsvBtn" disabled>CSV</button>
+              <button class="link-button" id="exportMdBtn" disabled>MD</button>
+              <button class="link-button" id="exportTxtBtn" disabled>TXT</button>
+              <button class="link-button" id="exportJsonlBtn" disabled>JSONL</button>
+            </div>
+          </div>
+          <div id="results"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const scrapeBtn = document.getElementById('scrapeBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const urlInput = document.getElementById('urlInput');
+    const statusEl = document.getElementById('status');
+    const errorEl = document.getElementById('error');
+    const resultsEl = document.getElementById('results');
+    const resultsStatsEl = document.getElementById('resultsStats');
+    const copyJsonBtn = document.getElementById('copyJsonBtn');
+    const spinnerDot = document.querySelector('.spinner-dot');
+    const exampleButtons = document.querySelectorAll('.link-button[data-example]');
+    const historyListEl = document.getElementById('historyList');
+    const exportCsvBtn = document.getElementById('exportCsvBtn');
+    const exportMdBtn = document.getElementById('exportMdBtn');
+    const exportTxtBtn = document.getElementById('exportTxtBtn');
+    const exportJsonlBtn = document.getElementById('exportJsonlBtn');
+    let latestJson = null;
+    let editableSections = [];
+    let history = [];
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem('scrapeHistory');
+        history = raw ? JSON.parse(raw) : [];
+      } catch {
+        history = [];
+      }
+      renderHistory();
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem('scrapeHistory', JSON.stringify(history.slice(0, 20)));
+      } catch {
+        // ignore
+      }
+    }
+
+    function renderHistory() {
+      historyListEl.innerHTML = '';
+      if (!history.length) {
+        historyListEl.textContent = 'No scrapes yet.';
+        return;
+      }
+      history.slice(0, 8).forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'history-item';
+        const main = document.createElement('div');
+        main.className = 'history-main';
+        main.textContent = item.url;
+        const meta = document.createElement('div');
+        meta.style.display = 'flex';
+        meta.style.alignItems = 'center';
+        meta.style.gap = '4px';
+        const status = document.createElement('span');
+        status.className = 'history-status ' + (item.status === 'Success' ? 'history-status-success' : item.status === 'Running' ? 'history-status-running' : 'history-status-failed');
+        status.textContent = item.status;
+        const retry = document.createElement('button');
+        retry.className = 'history-retry';
+        retry.textContent = 'Retry';
+        retry.addEventListener('click', () => runScrape(item.url, true));
+        meta.appendChild(status);
+        meta.appendChild(retry);
+        row.appendChild(main);
+        row.appendChild(meta);
+        historyListEl.appendChild(row);
+      });
+    }
+
+    exampleButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const url = btn.getAttribute('data-example');
+        if (url) {
+          urlInput.value = url;
+        }
+      });
+    });
+
+    scrapeBtn.addEventListener('click', () => {
+      const url = urlInput.value.trim();
+      if (!url) {
+        errorEl.textContent = 'Please enter a URL.';
+        return;
+      }
+      runScrape(url, false);
+    });
+
+    async function runScrape(url, fromRetry) {
+      urlInput.value = url;
+      errorEl.textContent = '';
+      spinnerDot.style.visibility = 'visible';
+      statusEl.childNodes[1].textContent = 'Scraping...';
+      resultsEl.innerHTML = '';
+      downloadBtn.disabled = true;
+      copyJsonBtn.disabled = true;
+      exportCsvBtn.disabled = true;
+      exportMdBtn.disabled = true;
+      exportTxtBtn.disabled = true;
+      exportJsonlBtn.disabled = true;
+
+      const startedAt = Date.now();
+      const historyEntry = { url, status: 'Running', startedAt };
+      history.unshift(historyEntry);
+      saveHistory();
+      renderHistory();
+
+      try {
+        const res = await fetch('/scrape', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+        latestJson = data;
+        editableSections = data.result.sections || [];
+        latestJson.result.sections = editableSections;
+
+        downloadBtn.disabled = false;
+        copyJsonBtn.disabled = false;
+        exportCsvBtn.disabled = false;
+        exportMdBtn.disabled = false;
+        exportTxtBtn.disabled = false;
+        exportJsonlBtn.disabled = false;
+
+        const sections = editableSections;
+        const interactions = data.result.interactions || { clicks: [], scrolls: 0 };
+        statusEl.childNodes[1].textContent = `Done. Found ${sections.length} sections.`;
+        updateStats(sections, interactions);
+        renderSections(sections, data.errors || []);
+
+        historyEntry.status = 'Success';
+        historyEntry.durationMs = Date.now() - startedAt;
+      } catch (err) {
+        errorEl.textContent = 'Failed to scrape: ' + err;
+        statusEl.childNodes[1].textContent = 'Error.';
+        historyEntry.status = 'Failed';
+      } finally {
+        spinnerDot.style.visibility = 'hidden';
+        saveHistory();
+        renderHistory();
+      }
+    }
+
+    downloadBtn.addEventListener('click', () => {
+      if (!latestJson) return;
+      const blob = new Blob([JSON.stringify(latestJson, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'scrape.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    copyJsonBtn.addEventListener('click', async () => {
+      if (!latestJson) return;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(latestJson, null, 2));
+        const original = copyJsonBtn.textContent;
+        copyJsonBtn.textContent = 'Copied';
+        setTimeout(() => { copyJsonBtn.textContent = original; }, 1200);
+      } catch (e) {
+        console.error('Clipboard failed', e);
+      }
+    });
+
+    function updateStats(sections, interactions) {
+      const sectionCount = sections.length;
+      const textful = sections.filter(s => (s.content && s.content.text || '').length > 0).length;
+      const clicks = (interactions.clicks || []).length;
+      const scrolls = interactions.scrolls || 0;
+      resultsStatsEl.innerHTML = '';
+      const pill1 = document.createElement('span');
+      pill1.className = 'results-pill';
+      pill1.textContent = `${sectionCount} sections · ${textful} with text`;
+      const pill2 = document.createElement('span');
+      pill2.className = 'results-pill';
+      pill2.textContent = `${clicks} clicks · ${scrolls} scrolls`;
+      resultsStatsEl.appendChild(pill1);
+      resultsStatsEl.appendChild(pill2);
+    }
+
+    exportCsvBtn.addEventListener('click', () => exportData('csv'));
+    exportMdBtn.addEventListener('click', () => exportData('md'));
+    exportTxtBtn.addEventListener('click', () => exportData('txt'));
+    exportJsonlBtn.addEventListener('click', () => exportData('jsonl'));
+
+    function exportData(kind) {
+      if (!latestJson || !editableSections.length) return;
+      let content = '';
+      if (kind === 'csv') {
+        const header = ['label','type','sourceUrl','text'];
+        const lines = [header.join(',')];
+        editableSections.forEach(s => {
+          const row = [
+            s.label || '',
+            s.type || '',
+            s.sourceUrl || '',
+            (s.content && s.content.text) || ''
+          ].map(v => '"' + String(v).replace(/"/g, '""') + '"');
+          lines.push(row.join(','));
+        });
+        content = lines.join('\n');
+      } else if (kind === 'md') {
+        const parts = [];
+        editableSections.forEach((s, i) => {
+          parts.push(`## ${i + 1}. ${s.label || 'Section'} (${s.type || 'unknown'})`);
+          if (s.content && s.content.text) {
+            parts.push('', s.content.text);
+          }
+        });
+        content = parts.join('\n');
+      } else if (kind === 'txt') {
+        const parts = [];
+        editableSections.forEach((s, i) => {
+          parts.push(`${i + 1}. ${s.label || 'Section'} [${s.type || 'unknown'}]`);
+          if (s.content && s.content.text) {
+            parts.push(s.content.text);
+          }
+          parts.push('');
+        });
+        content = parts.join('\n');
+      } else if (kind === 'jsonl') {
+        content = editableSections.map(s => JSON.stringify(s)).join('\n');
+      }
+      const blob = new Blob([content], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sections.${kind}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function attachSectionControls(detail, section, index) {
+      const toolbar = document.createElement('div');
+      toolbar.style.display = 'flex';
+      toolbar.style.gap = '6px';
+      toolbar.style.marginTop = '4px';
+      toolbar.style.fontSize = '11px';
+
+      const renameBtn = document.createElement('button');
+      renameBtn.className = 'history-retry';
+      renameBtn.textContent = 'Rename';
+      renameBtn.addEventListener('click', () => {
+        const next = prompt('New section name', section.label || '');
+        if (next) {
+          section.label = next;
+          if (latestJson && latestJson.result) {
+            latestJson.result.sections[index].label = next;
+          }
+          renderSections(editableSections, latestJson ? latestJson.errors || [] : []);
+        }
+      });
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.className = 'history-retry';
+      deleteBtn.textContent = 'Delete';
+      deleteBtn.addEventListener('click', () => {
+        if (!confirm('Remove this section from exports?')) return;
+        editableSections.splice(index, 1);
+        if (latestJson && latestJson.result) {
+          latestJson.result.sections = editableSections;
+        }
+        renderSections(editableSections, latestJson ? latestJson.errors || [] : []);
+        updateStats(editableSections, latestJson ? latestJson.result.interactions || {} : {});
+      });
+
+      const mergeBtn = document.createElement('button');
+      mergeBtn.className = 'history-retry';
+      mergeBtn.textContent = 'Merge ↓';
+      mergeBtn.addEventListener('click', () => {
+        if (index >= editableSections.length - 1) return;
+        const next = editableSections[index + 1];
+        section.content = section.content || {};
+        next.content = next.content || {};
+        section.content.text = [section.content.text || '', next.content.text || ''].filter(Boolean).join('\n\n');
+        section.content.headings = (section.content.headings || []).concat(next.content.headings || []);
+        editableSections.splice(index + 1, 1);
+        if (latestJson && latestJson.result) {
+          latestJson.result.sections = editableSections;
+        }
+        renderSections(editableSections, latestJson ? latestJson.errors || [] : []);
+        updateStats(editableSections, latestJson ? latestJson.result.interactions || {} : {});
+      });
+
+      toolbar.appendChild(renameBtn);
+      toolbar.appendChild(deleteBtn);
+      toolbar.appendChild(mergeBtn);
+      detail.appendChild(toolbar);
+    }
+
+    function renderSections(sections, errors) {
+      resultsEl.innerHTML = '';
+      if (errors.length) {
+        const err = document.createElement('div');
+        err.className = 'error';
+        err.textContent = 'Errors: ' + errors.map(e => `${e.phase}: ${e.message}`).join(' | ');
+        resultsEl.appendChild(err);
+      }
+      sections.forEach((section, idx) => {
+        const detail = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = `${idx + 1}. ${section.label} (${section.type})`;
+        detail.appendChild(summary);
+        const pre = document.createElement('pre');
+        pre.textContent = JSON.stringify(section, null, 2);
+        detail.appendChild(pre);
+        attachSectionControls(detail, section, idx);
+        resultsEl.appendChild(detail);
+      });
+    }
+
+    loadHistory();
+  </script>
+</body>
+</html>
+
